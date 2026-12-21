@@ -1,0 +1,50 @@
+mini-SWE-agent 运行方式
+环境：Python 3.12.10（项目要求 >=3.10）；当前 PowerShell 未将 python/mini 加入 PATH，以下使用已知解释器的绝对路径
+工作目录：C:\Code\AI\mini-swe-agent-main_study
+
+[首次配置]
+安装：& 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' -m pip install -e .
+配置：& 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' -m minisweagent.run.utilities.mini_extra config setup
+说明：当前解释器尚未安装 minisweagent；向导会设置 MSWEA_MODEL_NAME、所选供应商的 API key 和 MSWEA_CONFIGURED，并写入首次运行会打印路径的全局 .env（可用 MSWEA_GLOBAL_CONFIG_DIR 覆盖）。当前进程已有 OPENAI_API_KEY，程序会继承其环境值；本手册不记录任何密钥值。
+依据：pyproject.toml:11,33,89；docs/quickstart.md:71-86；docs/models/quickstart.md:5,14；src/minisweagent/__init__.py:26-31
+
+[CLI]
+启动：& 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' -m minisweagent.run.mini
+变体：指定任务与模型: & 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' -m minisweagent.run.mini -t "<任务>" -m "<provider/model>"
+[[
+变体：只读快速检查: $task = 'Read-only. Run powershell -NoProfile -Command python -V, then run only echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT. No repo exploration.'; mini -y --exit-immediately -l 0.2 -t $task
+]]
+访问：当前 PowerShell 终端；默认进入 confirm 模式，首次运行会自动启动配置向导
+入口：minisweagent.run.mini:main（安装后也提供 mini 和 mini-swe-agent 命令）
+依据：pyproject.toml:89-91；src/minisweagent/run/mini.py:55-103；docs/usage/mini.md:19-38
+
+[CLI 最小示例]
+启动：& 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' src\minisweagent\run\hello_world.py
+变体：非交互传参: & 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' src\minisweagent\run\hello_world.py -t "<任务>" -m "<provider/model>"
+访问：当前 PowerShell 终端
+依据：docs/quickstart.md:83-86；src/minisweagent/run/hello_world.py:17-41
+
+[TUI 轨迹查看]
+启动：& 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' -m minisweagent.run.utilities.mini_extra inspector
+变体：指定轨迹文件: & 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' -m minisweagent.run.utilities.mini_extra inspector "<path_to_traj.json>"
+访问：当前 PowerShell 终端中的 Textual TUI
+依赖：先运行 mini；默认轨迹保存为全局配置目录下的 last_mini_run.traj.json，无参数启动只搜索当前目录
+依据：docs/usage/inspector.md:21-29；src/minisweagent/run/mini.py:23,64；src/minisweagent/run/utilities/inspector.py:296-307
+
+[SWE-bench 批量模式]
+启动：& 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' -m minisweagent.run.utilities.mini_extra swebench
+变体：单实例交互: & 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' -m minisweagent.run.utilities.mini_extra swebench-single -i 0 --subset verified --split test -m "<provider/model>"
+访问：当前 PowerShell 终端；批量结果写入输出目录中的 preds.json
+依赖：可使用 Docker；官方说明其 Linux 容器面向 x86 架构
+依据：docs/usage/swebench.md:20-52；src/minisweagent/run/benchmarks/swebench.py:202-276
+
+[ProgramBench 批量模式]
+启动：& 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' -m minisweagent.run.utilities.mini_extra programbench
+变体：额外依赖安装（一次）: & 'C:\Users\diaochunmeng\AppData\Local\Programs\Python\Python312\python.exe' -m pip install programbench
+访问：当前 PowerShell 终端；结果写入时间戳目录
+依赖：额外安装 programbench；使用面向 x86 架构的 Docker 容器
+依据：docs/usage/programbench.md:13-40
+
+[备注]
+- CLI 的 -y/--yolo 会跳过每次操作确认，仅在明确接受自动执行命令的风险时使用。
+- 当前 PowerShell 找不到 python、pip 或 mini；在将该 Python 加入 PATH 前，请使用上面的绝对路径命令。

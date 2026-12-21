@@ -1,0 +1,56 @@
+CE 关键结点分析：mini-SWE-agent
+生成时间：2026-12-21 20:25:15 +08:00
+工作区：C:\Code\AI\mini-swe-agent-main_study
+基线提交：2c8942f Initial commit
+分析范围：默认 mini CLI -> InteractiveAgent(confirm) -> DefaultAgent -> LitellmModel + LocalEnvironment + CompactContext 主线；不包含 tests、其他模型/环境实现及 benchmark/inspector 备用入口。
+
+== 关键结点清单（key nodes） ==
+
+1) [CLI 入口与组装] — 这里定义 mini 的全部命令行选项，并按“配置合并 -> 建模型 -> 建环境 -> 建代理 -> run”完成一次启动。
+   - Link: src/minisweagent/run/mini.py:50-108
+   - Link: pyproject.toml:89-92
+
+2) [默认运行配置] — mini.yaml 把提示词模板、确认模式、3 美元费用上限、环境变量和观察结果截断规则直接写成了默认行为。
+   - Link: src/minisweagent/config/mini.yaml
+
+3) [配置加载与覆盖] — get_config_from_spec 同时支持 YAML 与 key=value 点路径覆盖，get_config_path 按显式路径、配置目录、内置目录依次定位文件。
+   - Link: src/minisweagent/config/__init__.py:12-60
+
+4) [全局配置与协议] — 模块导入时确定全局配置目录并加载 .env，同时在这里声明 Model、Environment、Agent 等可替换接口。
+   - Link: src/minisweagent/__init__.py:26-88
+
+5) [模型选择工厂] — get_model 负责解析模型名与模型类，默认落到 LitellmModel，并为 Anthropic 系模型补上默认缓存控制。
+   - Link: src/minisweagent/models/__init__.py:45-101
+
+6) [LLM 调用与会话压缩接口] — LitellmModel 把消息整理后交给 litellm.completion，并在同一条重试与计费链上提供普通查询和只做摘要的 query_text。
+   - Link: src/minisweagent/models/litellm_model.py:76-160
+
+7) [动作与观察结果协议] — 这里声明唯一的 bash 工具，把模型 tool call 解析为命令，再把命令输出包装成下一条模型消息。
+   - Link: src/minisweagent/models/utils/actions_toolcall.py:9-113
+
+8) [上下文压缩] — CompactContext 根据模型上下文窗口和阈值决定是否让模型总结旧对话，并用摘要替换窗口中的早期消息。
+   - Link: src/minisweagent/context/compact.py:45-88
+   - Link: src/minisweagent/context/_utils.py:10-35
+
+9) [代理主循环] — DefaultAgent.run 是核心编排点，依次构造初始提示词、循环执行查询与动作、处理异常，并在每轮 finally 中保存轨迹。
+   - Link: src/minisweagent/agents/default.py:92-161
+
+10) [交互策略与确认门] — InteractiveAgent 在基础循环上加入 human/confirm/yolo 模式、限额后重问、命令确认或拒绝，以及提交后的新任务询问。
+   - Link: src/minisweagent/agents/interactive.py:24-209
+
+11) [本地命令执行] — LocalEnvironment 在指定 cwd、合并后的环境变量和超时限制下启动 shell，并用首行完成标记决定是否抛出 Submitted。
+   - Link: src/minisweagent/environments/local.py:13-92
+
+12) [模型重试策略] — retry 把最多尝试次数、指数退避和不可重试异常集中封装，供普通查询与摘要查询共享。
+   - Link: src/minisweagent/models/utils/retry.py:9-25
+
+13) [控制流异常] — Submitted、LimitsExceeded、TimeExceeded、UserInterruption、FormatError 既是错误类型，也是驱动循环继续、回灌消息或退出的信号。
+   - Link: src/minisweagent/exceptions.py:1-26
+   - Link: src/minisweagent/agents/default.py:101-128
+
+14) [轨迹序列化与保存] — serialize 合并代理、模型、环境和上下文状态，save 将其写成可复现实验的 .traj.json 轨迹文件。
+   - Link: src/minisweagent/agents/default.py:163-196
+
+备注
+- 这份清单能帮助你快速定位“入口/配置/工厂/核心编排/外部集成/执行/恢复与持久化”等关键位置。
+- 这是静态扫描；实际模型供应商、动态导入的自定义类、用户输入、命令输出及第三方库内部行为需结合运行日志或断点再确认。
