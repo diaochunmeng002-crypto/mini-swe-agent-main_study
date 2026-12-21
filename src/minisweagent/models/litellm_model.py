@@ -20,6 +20,7 @@ from minisweagent.models.utils.anthropic_utils import _reorder_anthropic_thinkin
 from minisweagent.models.utils.cache_control import set_cache_control
 from minisweagent.models.utils.openai_multimodal import expand_multimodal_content
 from minisweagent.models.utils.retry import retry
+from minisweagent.utils.llm_exchange_capture import LLMExchangeCapture
 
 logger = logging.getLogger("litellm_model")
 
@@ -62,6 +63,7 @@ class LitellmModel:
 
     def __init__(self, *, config_class: Callable = LitellmModelConfig, **kwargs):
         self.config = config_class(**kwargs)
+        self._llm_exchange_capture = LLMExchangeCapture.from_env(self.config.model_name)
         if self.config.litellm_model_registry and Path(self.config.litellm_model_registry).is_file():
             litellm.utils.register_model(json.loads(Path(self.config.litellm_model_registry).read_text()))
 
@@ -74,12 +76,22 @@ class LitellmModel:
             raise ValueError("Please set `model.context_window`.") from e
 
     def _query(self, messages: list[dict[str, str]], **kwargs):
+        model_kwargs = self.config.model_kwargs | kwargs
+        payload = {
+            "model": self.config.model_name,
+            "messages": messages,
+            "tools": [BASH_TOOL],
+            **model_kwargs,
+        }
         try:
-            return litellm.completion(
-                model=self.config.model_name,
-                messages=messages,
-                tools=[BASH_TOOL],
-                **(self.config.model_kwargs | kwargs),
+            return self._llm_exchange_capture.capture_call(
+                lambda: litellm.completion(
+                    model=self.config.model_name,
+                    messages=messages,
+                    tools=[BASH_TOOL],
+                    **model_kwargs,
+                ),
+                payload,
             )
         except litellm.exceptions.AuthenticationError as e:
             e.message += " You can permanently set your API key with `mini-extra config set KEY VALUE`."

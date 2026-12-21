@@ -96,6 +96,30 @@ MSWEA_GLOBAL_COST_LIMIT="10.00"
 MSWEA_MODEL_RETRY_STOP_AFTER_ATTEMPT="10"
 ```
 
+## LLM exchange logging
+
+Raw LLM logging is disabled by default. Set `MSWEA_LLM_LOG_ENABLED=1` to capture
+each non-streaming call made through `LitellmModel`, including retries and
+context-compaction queries. Setting `MSWEA_LLM_LOG_DIR` to a path also enables
+capture and overrides the default project-root `llm_exchanges` directory.
+
+```bash
+# Optional: enable capture at the default project-root llm_exchanges directory
+MSWEA_LLM_LOG_ENABLED="1"
+
+# Optional: choose the output root
+MSWEA_LLM_LOG_DIR="/path/to/llm_exchanges"
+
+# Optional: group calls from one model instance under a fixed session name
+MSWEA_LLM_LOG_SESSION="my-session"
+```
+
+Each exchange writes raw `000001_req.txt` and `000001_res.txt` files plus a
+readable `000001_req.md` view. API keys and authorization headers are redacted
+before logging. Prompts, tool arguments, and responses are still written
+verbatim, so enable this only where those contents are safe to store locally.
+Logging failures do not change model requests, responses, or exceptions.
+
 ## Default config files
 
 ```bash
