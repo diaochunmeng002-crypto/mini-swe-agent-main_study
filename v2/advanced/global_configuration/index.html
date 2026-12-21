@@ -1065,6 +1065,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#llm-exchange-logging" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LLM exchange logging
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#default-config-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2654,6 +2665,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#llm-exchange-logging" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LLM exchange logging
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#default-config-files" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2787,6 +2809,25 @@ setx<span class="w"> </span>KEY<span class="w"> </span><span class="s2">"value"<
 <span class="c1"># (default: 10)</span>
 <span class="nv">MSWEA_MODEL_RETRY_STOP_AFTER_ATTEMPT</span><span class="o">=</span><span class="s2">"10"</span>
 </code></pre></div>
+<h2 id="llm-exchange-logging">LLM exchange logging</h2>
+<p>Raw LLM logging is disabled by default. Set <code>MSWEA_LLM_LOG_ENABLED=1</code> to capture
+each non-streaming call made through <code>LitellmModel</code>, including retries and
+context-compaction queries. Setting <code>MSWEA_LLM_LOG_DIR</code> to a path also enables
+capture and overrides the default project-root <code>llm_exchanges</code> directory.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Optional: enable capture at the default project-root llm_exchanges directory</span>
+<span class="nv">MSWEA_LLM_LOG_ENABLED</span><span class="o">=</span><span class="s2">"1"</span>
+
+<span class="c1"># Optional: choose the output root</span>
+<span class="nv">MSWEA_LLM_LOG_DIR</span><span class="o">=</span><span class="s2">"/path/to/llm_exchanges"</span>
+
+<span class="c1"># Optional: group calls from one model instance under a fixed session name</span>
+<span class="nv">MSWEA_LLM_LOG_SESSION</span><span class="o">=</span><span class="s2">"my-session"</span>
+</code></pre></div>
+<p>Each exchange writes raw <code>000001_req.txt</code> and <code>000001_res.txt</code> files plus a
+readable <code>000001_req.md</code> view. API keys and authorization headers are redacted
+before logging. Prompts, tool arguments, and responses are still written
+verbatim, so enable this only where those contents are safe to store locally.
+Logging failures do not change model requests, responses, or exceptions.</p>
 <h2 id="default-config-files">Default config files</h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># Set a custom directory for agent config files in addition to the builtin ones</span>
 <span class="c1"># This allows to specify them by names</span>
