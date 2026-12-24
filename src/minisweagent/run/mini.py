@@ -16,7 +16,7 @@ from minisweagent.agents.utils.prompt_user import _multiline_prompt
 from minisweagent.config import builtin_config_dir, get_config_from_spec
 from minisweagent.environments import get_environment
 from minisweagent.models import get_model
-from minisweagent.run.utilities.config import configure_if_first_time
+from minisweagent.run.utilities.config import configure_if_first_time, configure_llm_log_dir
 from minisweagent.utils.serialize import UNSET, recursive_merge
 
 DEFAULT_CONFIG_FILE = Path(os.getenv("MSWEA_MINI_CONFIG_PATH", builtin_config_dir / "mini.yaml"))
@@ -66,6 +66,7 @@ def main(
 ) -> Any:
     # fmt: on
     configure_if_first_time()
+    configure_llm_log_dir()
 
     # Build the config from the command line arguments
     console.print(f"Building agent config from specs: [bold green]{config_spec}[/bold green]")

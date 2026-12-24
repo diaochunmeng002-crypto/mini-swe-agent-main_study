@@ -57,17 +57,24 @@ def redact_sensitive(value: Any, *, key: Any = None) -> Any:
 
 
 def _enabled(value: str | None) -> bool:
-    return (value or "").strip().lower() in {"1", "true", "yes", "on"}
+    return (value or "").strip().lower() not in {"0", "false", "no", "off"}
 
 
-def _default_log_root() -> Path:
-    package_parent = Path(__file__).resolve().parents[2]
-    project_root = package_parent.parent if package_parent.name == "src" else Path.cwd()
-    return project_root / "llm_exchanges"
+def logging_enabled() -> bool:
+    return _enabled(os.getenv("MSWEA_LLM_LOG_ENABLED"))
+
+
+def default_log_root() -> Path:
+    return Path.cwd() / "llm_exchanges"
+
+
+def configured_log_root() -> Path:
+    configured_dir = os.getenv("MSWEA_LLM_LOG_DIR", "").strip()
+    return Path(configured_dir).expanduser() if configured_dir else default_log_root()
 
 
 class LLMExchangeCapture:
-    """Opt-in, fail-open capture for non-streaming LLM adapter calls."""
+    """Default-on, opt-out, fail-open capture for non-streaming LLM adapter calls."""
 
     def __init__(self, *, root: Path | None, session: str | None, model: str, enabled: bool) -> None:
         self.root = root
@@ -78,11 +85,10 @@ class LLMExchangeCapture:
     @classmethod
     def from_env(cls, model: str) -> LLMExchangeCapture:
         try:
-            configured_dir = os.getenv("MSWEA_LLM_LOG_DIR", "").strip()
-            enabled = _enabled(os.getenv("MSWEA_LLM_LOG_ENABLED")) or bool(configured_dir)
+            enabled = logging_enabled()
             if not enabled:
                 return cls(root=None, session=None, model=model, enabled=False)
-            root = Path(configured_dir).expanduser() if configured_dir else _default_log_root()
+            root = configured_log_root()
             session = os.getenv("MSWEA_LLM_LOG_SESSION", "").strip() or datetime.now().astimezone().strftime(
                 "%Y%m%d_%H%M%S_%f"
             )

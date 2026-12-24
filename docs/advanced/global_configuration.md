@@ -98,16 +98,21 @@ MSWEA_MODEL_RETRY_STOP_AFTER_ATTEMPT="10"
 
 ## LLM exchange logging
 
-Raw LLM logging is disabled by default. Set `MSWEA_LLM_LOG_ENABLED=1` to capture
-each non-streaming call made through `LitellmModel`, including retries and
-context-compaction queries. Setting `MSWEA_LLM_LOG_DIR` to a path also enables
-capture and overrides the default project-root `llm_exchanges` directory.
+Raw LLM logging is enabled by default and captures each non-streaming call
+made through `LitellmModel`, including retries and context-compaction queries.
+Set `MSWEA_LLM_LOG_ENABLED=0` to disable capture. When capture is enabled,
+the default output root is the current working directory's `llm_exchanges/`
+directory. In an interactive `mini` run, the effective directory is shown
+before the model starts: press Enter to accept it or enter another path to use
+for the current process. `MSWEA_LLM_LOG_DIR` sets the initial configured path;
+an explicit disable still takes precedence and skips the prompt. Non-interactive
+runs use the effective path without prompting.
 
 ```bash
-# Optional: enable capture at the default project-root llm_exchanges directory
-MSWEA_LLM_LOG_ENABLED="1"
+# Optional: disable capture
+MSWEA_LLM_LOG_ENABLED="0"
 
-# Optional: choose the output root
+# Optional: choose the initial output root while capture is enabled
 MSWEA_LLM_LOG_DIR="/path/to/llm_exchanges"
 
 # Optional: group calls from one model instance under a fixed session name

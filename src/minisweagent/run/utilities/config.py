@@ -9,6 +9,8 @@ It is located at [bold green]{global_config_file}[/bold green].
 
 import os
 import subprocess
+import sys
+from pathlib import Path
 
 from dotenv import load_dotenv, set_key, unset_key
 from rich.console import Console
@@ -16,6 +18,7 @@ from rich.rule import Rule
 from typer import Argument, Typer
 
 from minisweagent import global_config_file
+from minisweagent.utils.llm_exchange_capture import configured_log_root, logging_enabled
 
 
 def _reload_config():
@@ -64,6 +67,34 @@ def configure_if_first_time():
         console.print(Rule())
         setup()
         console.print(Rule())
+
+
+def configure_llm_log_dir(*, interactive: bool | None = None) -> Path | None:
+    """Confirm the effective raw LLM log directory once for this run."""
+    if not logging_enabled():
+        return None
+
+    current = configured_log_root().resolve()
+    if interactive is None:
+        stdin_tty = getattr(sys.stdin, "isatty", lambda: False)()
+        stdout_tty = getattr(sys.stdout, "isatty", lambda: False)()
+        interactive = bool(stdin_tty and stdout_tty)
+    if not interactive:
+        return current
+
+    console.print(f"[bold cyan]LLM exchange logging is enabled.[/bold cyan] Log directory: [bold]{current}[/bold]")
+    while True:
+        selected = prompt(
+            "Press Enter to accept this directory, or enter a different path: ",
+            default=str(current),
+        ).strip()
+        candidate = Path(os.path.expandvars(selected or str(current))).expanduser().resolve()
+        if candidate.exists() and not candidate.is_dir():
+            console.print(f"[bold red]Not a directory:[/bold red] {candidate}")
+            continue
+        os.environ["MSWEA_LLM_LOG_DIR"] = str(candidate)
+        console.print(f"[bold green]LLM logs will be written to:[/bold green] {candidate}")
+        return candidate
 
 
 @app.command()
