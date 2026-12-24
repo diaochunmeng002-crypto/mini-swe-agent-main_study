@@ -2810,14 +2810,19 @@ setx<span class="w"> </span>KEY<span class="w"> </span><span class="s2">"value"<
 <span class="nv">MSWEA_MODEL_RETRY_STOP_AFTER_ATTEMPT</span><span class="o">=</span><span class="s2">"10"</span>
 </code></pre></div>
 <h2 id="llm-exchange-logging">LLM exchange logging</h2>
-<p>Raw LLM logging is disabled by default. Set <code>MSWEA_LLM_LOG_ENABLED=1</code> to capture
-each non-streaming call made through <code>LitellmModel</code>, including retries and
-context-compaction queries. Setting <code>MSWEA_LLM_LOG_DIR</code> to a path also enables
-capture and overrides the default project-root <code>llm_exchanges</code> directory.</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Optional: enable capture at the default project-root llm_exchanges directory</span>
-<span class="nv">MSWEA_LLM_LOG_ENABLED</span><span class="o">=</span><span class="s2">"1"</span>
+<p>Raw LLM logging is enabled by default and captures each non-streaming call
+made through <code>LitellmModel</code>, including retries and context-compaction queries.
+Set <code>MSWEA_LLM_LOG_ENABLED=0</code> to disable capture. When capture is enabled,
+the default output root is the current working directory's <code>llm_exchanges/</code>
+directory. In an interactive <code>mini</code> run, the effective directory is shown
+before the model starts: press Enter to accept it or enter another path to use
+for the current process. <code>MSWEA_LLM_LOG_DIR</code> sets the initial configured path;
+an explicit disable still takes precedence and skips the prompt. Non-interactive
+runs use the effective path without prompting.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># Optional: disable capture</span>
+<span class="nv">MSWEA_LLM_LOG_ENABLED</span><span class="o">=</span><span class="s2">"0"</span>
 
-<span class="c1"># Optional: choose the output root</span>
+<span class="c1"># Optional: choose the initial output root while capture is enabled</span>
 <span class="nv">MSWEA_LLM_LOG_DIR</span><span class="o">=</span><span class="s2">"/path/to/llm_exchanges"</span>
 
 <span class="c1"># Optional: group calls from one model instance under a fixed session name</span>
